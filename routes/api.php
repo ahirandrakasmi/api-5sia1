@@ -1,133 +1,173 @@
 <?php
+
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Validation\ValidationException as ValidationException;
+use Illuminate\Validation\ValidationException;
 
-//defaul endpoint API: http://api-5sia1.test/api
+// Defaut endpoint API: http://api-5sia1.test/api
 
-//route ambil semua data user
-//metho: GET
-Route::get('/users', function () {
-    //panggil semua data dan simpan dalam variabel $users
-   $users= User::all();
-   //convert ke dalam format JSON
-   $json_users = json_encode($users);
-    //berikan data (response) json ke aplikasi yang meminta (request)
-    return $json_users;  
+// Product Controller
+// menampung semua logika dan perintah yang diarahkan
+// dari endpoint url disini (api.php)
+use App\Http\Controllers\ProductController;
+
+/*
+API Resource untuk model Product
+*/
+// route ambil semua data porduck beserta pemiliknya (user)
+// action url = [NameController::Class, 'method']
+Route::get('/products/semuanya', [ProductController::class,'index']);
+
+// Route Cari product berdasarkan nama
+Route::get('/products/search', [ProductController::class, 'search']);
+
+// route Tambah product baru
+Route::post('/products', [ProductController::class, 'store']);
+
+// route Lihat detail product berdasarkan ID
+Route::get('/products/find', [ProductController::class, 'show']);
+
+// route Update product
+Route::put('/products/update', [ProductController::class, 'update']);
+
+// route Hapus product
+Route::delete('/products/delete', [ProductController::class, 'destroy']);
+
+
+// route ambil semua data user
+// Method Get
+Route::get('/users',function(){
+    // Panggil semua data user dan simpan dalam variabel $User
+    $users = User::all();
+    // Kembalikan data user dalam bentuk JSON
+    $json_users = json_encode($users);
+    // berikan data (response) json ke apliasi yang meminta(request)
+    return $json_users;
 });
 
-//route cari user berdasarkan id
-//method: GET
-Route::get('/find', function(Request $request){
-    //cari berdasarkan string nama
+// route cari user berdasarkan id
+// Method Get
+Route::get('/user/find', function(Request $request){
+    // cari user
     $user = User::find($request->id);
-    // dd($user); //dump and die
     return json_encode($user);
 });
 
-//route cari user berdasarkan kemiripan nama atau email
-//method: GET
-Route::get('/search', function(Request $request){
-    //cari user berdasarkan string nama
-    $users = User::where('name', 'like', '%'.$request->nama. '%')
-    ->orwhere('email','like','%'.$request->nama.'%')
-    ->get();
-    //SELECT * FROM users WHERE name LIKE '%nama%' OR email LIKE '%nama%'
+// route cari user berdasarkan kemiripan nama atau email
+// Method Get
+Route::get('/user/search', function(Request $request){
+    // cari user berdasarkan string nama
+    $users = User::where('name', 'like', '%'.$request->nama.'%')
+    ->orWhere('email', 'like', '%'.$request->nama.'%')->get();
+    // SELECT * FROM users WHERE name OR email LIKE '%ahmad%';
     return json_encode($users);
-    
 });
 
-//register user baru
-//Parameterf name, email, phone, password
-//password harus di hash sebelum disimpan ke tabel
+// registrasi user
+// parameter nama, email, phone, password
+// password harus di hash sebelum disimpan ke table
 
-Route::post('/register', function(Request $request){
-   try{
-           //validasi data
-     $validated = $request->validate([
-        'nama'      => 'required|string|max:255',
-        'surel'     => 'required|string|email|max:255|unique:users,email',
-        'telpon'    => 'required|string|max:15|unique:users,phone',
-        'sandi'     => 'required|string|min:8',
+
+Route::post('/register', function (Request $r) {
+   try {
+     // validasi data
+    $validate = $r->validate([
+        // parameter = > rules
+        'nama' => 'required|max:255',
+        'surel' => 'required|email|unique:users,email',
+        'sandi' => 'required|min:6',
+        'telp' => 'required|unique:users,phone'
     ]);
+        // tambahkan data userbaru
+        $new_user = User::query()->create([
+            // field => parameter
+            'name' => $r->nama,
+            'email' => $r->surel,
+            'password' => Hash::make($r->sandi),
+            'phone' => $r->telp
 
-    //tambahkan data user
-    $new_user = User::query()->create([
-        'name'      => $request->nama,
-        'email'     => $request->surel,
-        'phone'     => $request->telpon,
-        'password'  => Hash::make($request->sandi) //hash password
-    ]);
-    //return dara user
-    return response()->json($new_user);
-
-   } catch (ValidationException $e) {
-        return $e->validator->errors();
+        ]);
+        return response()->json($new_user);
+   } catch (ValidationException $e){
+    return $e->validator->errors();
    }
+
 });
 
 // ubah data user
-// parameter nama, surel, telpon, sandi
+// parameter nama, surel, telp, sandi
 // method 'PUT' atau 'PATCH'
-// data user yang akan diubah dicari berdasarkan id yang dikirim
-// pada contoh ini id akan langsung diasosiasikan ke model user
-Route::put('/user/edit/{user}', function(Request $request, User $user) {
-        
+// data user yang akan di ubah di cari berdasarkan id yang dikirim
+// pada comtoh ini, id akan langsung diasosiasikan ke model user
+Route::put('/user/edit/{user}', function (Request $r, User $user){
+    // validasi ubah data
     try{
-        // code
-        // validasi ubah data
-         $validated = $request->validate([
-        'nama'      => 'max:255',
-        'surel'     => 'email|unique:users,email'.$user->id,
-        'telpon'    => 'unique:users,phone'.$user->id,
-        'sandi'     => 'min:8',
+        // code...
+     $validate = $r->validate([
+        // parameter = > rules
+        'nama' => 'max:255',
+        'surel' => 'email|unique:users,email,'.$user->id,
+        'sandi' => 'min:6',
+        'telp' => 'unique:users,phone,'.$user->id
     ]);
 
-    // ------- cara ang sederhana
-    $user->update([
-        'name' => $request->nama ?? $user->name,
-        'email' => $request->surel ?? $user->email,
-        'phone' => $request->telpon ?? $user->phone,
-        'password' => $request->sandi ? Hash::make($request->sandi) : $user->password,
-    ]);
+    // ------ cara yang sederhana
+    // $user->update([
+    //     'name' => $r->nama ?? $user->name,
+    //     'email' => $r->surel ?? $user->email,
+    //     'password' => $r->sandi ? Hash::make($r->sandi):$user->password,
+    //     'phone' => $r->telp ?? $user->phone
+    // ]);
 
-
+    // ------ cara yang kompleks
     // salin data yang diterima ke variabel baru
-    $data = $request->all();
-    // jika ada data password pada array $data
-    if(array_key_exists('sandi', $data)){
+    $data = $r->all();
+    //jika ada data password pada array $data
+
+    if (array_key_exists('sandi', $data)) {
         // replace isi 'sandi' dengan hasil Hash 'sandi'
-        $data['password'] = Hash::make($data['sandi']);
-        unset($data['sandi']); //hapus data sandi yang belum di hash
+        $data['sandi'] = Hash::make($data['sandi']);
     }
     // ubah data user
-    $user->uppdate([
+    $user->update([
         'name' => $data['nama'] ?? $user->name,
         'email' => $data['surel'] ?? $user->email,
-        'phone' => $data['telpon'] ?? $user->phone,
         'password' => $data['sandi'] ?? $user->password,
+        'phone' => $data['telp'] ?? $user->phone
     ]);
-    // kembalikan data user yang sudah diubah beserta pesan sukses
+    // ------ berakhir lah cara yang kompleks
+    // kembalikan data user yang sudah diubah berserta pesan sukses
     return response()->json([
-        'pesan'=>'Sukses diubah!','user'=>$user,
+        'pesan' => 'Sukses diubah!', 'user' => $user
     ]);
 
-    } catch (ValidationException $e) {
-        return $e->validator->errors();
-    }
+    }catch (ValidationException $e){
+    return $e->validator->errors();
+   }
 
 });
-
 
 // Hapus data user
-// method "DELETE"
-// request dilakukan dengan menyertakan id user yang akan dihapus
-Route::delete('/user/delete/{user}', function(Request $request, User $user){
+// method 'DELETE'
+// request dilakukan dengan menyertakan id user
+Route::delete('/user/delete', function (Request $r){
+    // temukan user berdasarkan id yang dikirim
+    $user = User::find($r->id);
+    // respon jika user tidak ditemukan
+    if (! $user) {
+      return response()->json([
+        'pesan' => 'Gagal! user tidak ditemukan.'
+      ]);
+    }
 
+    // hapus data user
+    $user->delete();
+    return response()->json([
+        'pesan' => 'Sukses! User berhasil dihapus'
+    ]);
 });
-
 
 // Route::get('/user', function (Request $request) {
 //     return $request->user();

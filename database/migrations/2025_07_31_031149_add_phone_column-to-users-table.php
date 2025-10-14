@@ -11,8 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            //kolom telepon setelah kolom email
+        Schema::table('users',function (Blueprint $table){
             $table->string('phone')->nullable()->after('email');
         });
     }
@@ -22,8 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            //hapus kolom telepon saat migrasi dibatalkan(undo)
+        Schema::table('users',function (Blueprint $table){
+            // Hapus column saat migrasi di batalkan (undo)
             $table->dropColumn('phone');
         });
     }

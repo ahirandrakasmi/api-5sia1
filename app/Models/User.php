@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -20,7 +21,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
-        'phone', 
+        'phone',
         'password',
     ];
 
@@ -46,4 +47,18 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
-}
+    /**
+     * Relasi one-to-many dengan table products
+     * nama method disesuaikan dengan bentuk prular/singular
+     * dari nama table tujuan relasi
+     */
+    public function products():HasMany
+    {
+        // this adalah objek dari model ini (user)
+        // hasmany adalah method relasi, selain itu ada;
+        // hasOne(), belongsTo(), dan belongToMany()
+        return $this->hasMany(Product::class);
+    }
+
+
+} // end class
